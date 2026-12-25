@@ -1,0 +1,10 @@
+Metric,Value
+Total processed images,23.0
+Images with detected plates,21.0
+Images without detected plates,2.0
+Total detected plates,29.0
+Total recognized plates,27.0
+Unrecognized plates,2.0
+Plates requiring review,15.0
+Average detection time (ms),22.404220608737177
+Average end-to-end time (ms),159.39012108700135

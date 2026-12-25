@@ -1,0 +1,4 @@
+Split,Images,Labels,Bounding Boxes,Missing Labels,Missing Images
+train,153,153,173,0,0
+val,43,43,50,0,0
+test,23,23,28,0,0

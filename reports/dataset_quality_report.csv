@@ -1,0 +1,14 @@
+Metric,Value
+Total images,433
+Total XML files,433
+Total bounding boxes,471
+Total classes,1
+Missing values,0
+Missing images,0
+Images without object annotations,0
+Corrupted images,0
+Dimension mismatches,0
+Invalid bounding boxes,0
+Duplicate annotations,0
+Exact duplicate images,131
+Images with multiple plates,24

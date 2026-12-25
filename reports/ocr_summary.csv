@@ -1,0 +1,9 @@
+Metric,Value
+Total detected plate crops,29.0
+Recognized plates,27.0
+Unrecognized plates,2.0
+Valid Indian plate formats,1.0
+Recognition coverage (%),93.10344827586206
+Indian format match rate (%),3.4482758620689653
+Average OCR confidence (%),52.86806860305764
+Average OCR time (ms),91.11925362069464

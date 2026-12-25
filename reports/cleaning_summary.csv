@@ -1,0 +1,4 @@
+Metric,Before Cleaning,After Cleaning
+Total images,433,219
+Bounding boxes,471,251
+Classes,1,1

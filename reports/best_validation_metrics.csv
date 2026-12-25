@@ -1,0 +1,6 @@
+Metric,Value
+Epoch,59.0
+Precision,0.94375
+Recall,0.72
+mAP50,0.81748
+mAP50-95,0.4117

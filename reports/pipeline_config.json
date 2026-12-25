@@ -1,0 +1,7 @@
+{
+    "image_size": 640,
+    "detection_confidence": 0.25,
+    "iou_threshold": 0.5,
+    "crop_padding": 0.05,
+    "ocr_confidence_threshold": 0.6
+}
