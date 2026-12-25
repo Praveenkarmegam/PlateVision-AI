@@ -144,6 +144,7 @@ class PlateVisionPipeline:
                     "plate_type"
                 ],
                 "preprocessing": recognition["method"],
+                "candidates": recognition["candidates"],
                 "status": status,
                 "bbox": bbox,
                 "ocr_time_ms": ocr_time,

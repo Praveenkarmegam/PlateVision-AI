@@ -88,6 +88,140 @@ class LicensePlateRecognizer:
 
     def recognize(self, plate, mode="balanced"):
 
+        if mode not in {
+            "fast", "balanced", "thorough"
+        }:
+            raise ValueError("Invalid OCR mode")
+
+        variants = preprocess_plate(plate)
+
+        mode_variants = {
+            "fast": ["original"],
+            "balanced": ["original", "enhanced"],
+            "thorough": list(variants.keys())
+        }
+
+        candidates = []
+        attempted = set()
+
+        def run_variant(method):
+
+            if method not in variants:
+                return
+
+            if method in attempted:
+                return
+
+            attempted.add(method)
+
+            results = self.reader.readtext(
+                variants[method],
+                detail=1,
+                paragraph=False,
+                allowlist=(
+                    "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+                    "0123456789"
+                ),
+                decoder="greedy",
+                workers=0
+            )
+
+            ordered = self.sort_results(results)
+
+            if not ordered:
+                return
+
+            raw_text = " ".join(
+                item["text"]
+                for item in ordered
+            )
+
+            text = clean_plate_text(raw_text)
+
+            if not text:
+                return
+
+            weights = [
+                max(
+                    1,
+                    len(clean_plate_text(item["text"]))
+                )
+                for item in ordered
+            ]
+
+            confidence = float(
+                np.average(
+                    [
+                        item["confidence"]
+                        for item in ordered
+                    ],
+                    weights=weights
+                )
+            )
+
+            validation = validate_plate_format(text)
+
+            candidates.append({
+                "raw_text": raw_text,
+                "plate_number": text,
+                "ocr_confidence": confidence,
+                "format_valid": validation["valid"],
+                "plate_type": validation["type"],
+                "method": method
+            })
+
+        # Initial OCR attempts
+
+        for method in mode_variants[mode]:
+
+            run_variant(method)
+
+        # Additional attempts for uncertain results
+
+        if mode == "balanced":
+
+            best_confidence = max(
+                (
+                    item["ocr_confidence"]
+                    for item in candidates
+                ),
+                default=0.0
+            )
+
+            if best_confidence < 0.60:
+
+                for method in [
+                    "sharpened",
+                    "binary",
+                    "adaptive"
+                ]:
+
+                    run_variant(method)
+
+        if not candidates:
+
+            return {
+                "raw_text": "",
+                "plate_number": "",
+                "ocr_confidence": 0.0,
+                "format_valid": False,
+                "plate_type": "Not Recognized",
+                "method": None,
+                "candidates": []
+            }
+
+        candidates.sort(
+            key=lambda item: item["ocr_confidence"],
+            reverse=True
+        )
+
+        best = candidates[0]
+
+        return {
+            **best,
+            "candidates": candidates
+        }
+
         variants = preprocess_plate(plate)
 
         if mode == "fast":

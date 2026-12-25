@@ -38,7 +38,11 @@ def preprocess_plate(plate):
 
     h, w = plate.shape[:2]
 
-    scale = min(4.0, max(1.0, 96 / h))
+    scale = min(
+        5.0,
+        max(1.0, 128 / h),
+        1600 / w
+    )
 
     resized = cv2.resize(
         plate,
@@ -55,7 +59,7 @@ def preprocess_plate(plate):
     )
 
     clahe = cv2.createCLAHE(
-        clipLimit=2.0,
+        clipLimit=2.5,
         tileGridSize=(8, 8)
     )
 
@@ -68,6 +72,20 @@ def preprocess_plate(plate):
         50
     )
 
+    blurred = cv2.GaussianBlur(
+        denoised,
+        (0, 0),
+        1.0
+    )
+
+    sharpened = cv2.addWeighted(
+        denoised,
+        1.5,
+        blurred,
+        -0.5,
+        0
+    )
+
     _, binary = cv2.threshold(
         denoised,
         0,
@@ -75,9 +93,20 @@ def preprocess_plate(plate):
         cv2.THRESH_BINARY + cv2.THRESH_OTSU
     )
 
+    adaptive = cv2.adaptiveThreshold(
+        denoised,
+        255,
+        cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+        cv2.THRESH_BINARY,
+        31,
+        7
+    )
+
     return {
         "original": resized,
         "grayscale": gray,
         "enhanced": denoised,
-        "binary": binary
+        "sharpened": sharpened,
+        "binary": binary,
+        "adaptive": adaptive
     }

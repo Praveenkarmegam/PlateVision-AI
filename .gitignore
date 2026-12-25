@@ -1,4 +1,3 @@
-
 # Python
 __pycache__/
 *.py[cod]
@@ -13,11 +12,13 @@ venv/
 .pytest_cache/
 .ruff_cache/
 .coverage
+htmlcov/
 
 # Environment variables
 .env
 .env.*
 !.env.example
+.streamlit/secrets.toml
 
 # Generated outputs
 outputs/
@@ -26,12 +27,23 @@ temp/
 runs/
 *.log
 
+# Private sample images
+samples/
+
+# Local benchmark outputs
+reports/cpu_benchmark.csv
+reports/cpu_benchmark_summary.csv
+
 # OCR pretrained weights
 models/easyocr/*.pth
 
 # Training checkpoints
 models/last.pt
 models/yolo11n.pt
+
+# Raw datasets
+datasets/
+data/
 
 # Archives
 *.zip

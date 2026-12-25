@@ -1,0 +1,9 @@
+ultralytics==8.4.255
+easyocr==1.7.2
+opencv-python==5.1.0.95
+opencv-python-headless==5.1.0.95
+streamlit==1.69.0
+numpy==2.5.5
+pandas==3.1.2
+Pillow==13.0.0
+PyYAML==6.0.5

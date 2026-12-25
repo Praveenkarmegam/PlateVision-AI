@@ -23,9 +23,9 @@ from src.utils import (
 )
 
 
-# --------------------------------------------------
+# ==================================================
 # PAGE CONFIGURATION
-# --------------------------------------------------
+# ==================================================
 
 st.set_page_config(
     page_title="PlateVision AI",
@@ -35,9 +35,9 @@ st.set_page_config(
 )
 
 
-# --------------------------------------------------
-# STYLES
-# --------------------------------------------------
+# ==================================================
+# CUSTOM STYLES
+# ==================================================
 
 css_path = ASSETS_DIR / "styles.css"
 
@@ -49,9 +49,9 @@ if css_path.exists():
     )
 
 
-# --------------------------------------------------
+# ==================================================
 # CACHED AI ENGINE
-# --------------------------------------------------
+# ==================================================
 
 @st.cache_resource(show_spinner=False)
 def load_pipeline():
@@ -65,27 +65,57 @@ def load_metadata():
     if not METADATA_PATH.exists():
         return {}
 
-    with open(METADATA_PATH, encoding="utf-8") as file:
-        return json.load(file)
+    try:
+
+        with open(
+            METADATA_PATH,
+            encoding="utf-8"
+        ) as file:
+
+            return json.load(file)
+
+    except (OSError, json.JSONDecodeError):
+
+        return {}
 
 
 metadata = load_metadata()
 
 
-# --------------------------------------------------
-# SESSION STATE
-# --------------------------------------------------
+# ==================================================
+# HELPER FUNCTIONS
+# ==================================================
 
-if "analysis_result" not in st.session_state:
+def clear_results():
+
     st.session_state.analysis_result = None
-
-if "analysis_key" not in st.session_state:
     st.session_state.analysis_key = None
 
 
-# --------------------------------------------------
+def format_metric(value, format_spec):
+
+    if value is None:
+        return "Not available"
+
+    return format(value, format_spec)
+
+
+# ==================================================
+# SESSION STATE
+# ==================================================
+
+if "analysis_result" not in st.session_state:
+
+    st.session_state.analysis_result = None
+
+if "analysis_key" not in st.session_state:
+
+    st.session_state.analysis_key = None
+
+
+# ==================================================
 # SIDEBAR
-# --------------------------------------------------
+# ==================================================
 
 with st.sidebar:
 
@@ -116,9 +146,18 @@ with st.sidebar:
     )
 
     mode_descriptions = {
-        "Fast": "One preprocessing variant.",
-        "Balanced": "Two preprocessing variants.",
-        "Thorough": "Four preprocessing variants."
+        "Fast": (
+            "One preprocessing variant. "
+            "Suitable for clear license plates."
+        ),
+        "Balanced": (
+            "Two initial variants with "
+            "low-confidence fallback."
+        ),
+        "Thorough": (
+            "Six preprocessing variants. "
+            "May require additional processing time."
+        )
     }
 
     st.caption(mode_descriptions[ocr_mode])
@@ -136,13 +175,11 @@ with st.sidebar:
 
     st.divider()
 
-    if st.button(
+    st.button(
         "Clear results",
-        use_container_width=True
-    ):
-
-        st.session_state.analysis_result = None
-        st.session_state.analysis_key = None
+        width="stretch",
+        on_click=clear_results
+    )
 
     st.caption(
         "Images are processed in memory. "
@@ -151,9 +188,9 @@ with st.sidebar:
     )
 
 
-# --------------------------------------------------
-# HEADER
-# --------------------------------------------------
+# ==================================================
+# APPLICATION HEADER
+# ==================================================
 
 st.markdown(
     """
@@ -169,9 +206,9 @@ st.markdown(
 )
 
 
-# --------------------------------------------------
+# ==================================================
 # MAIN TABS
-# --------------------------------------------------
+# ==================================================
 
 analysis_tab, performance_tab, about_tab = st.tabs([
     "Image Analysis",
@@ -180,9 +217,9 @@ analysis_tab, performance_tab, about_tab = st.tabs([
 ])
 
 
-# --------------------------------------------------
+# ==================================================
 # IMAGE ANALYSIS
-# --------------------------------------------------
+# ==================================================
 
 with analysis_tab:
 
@@ -197,13 +234,15 @@ with analysis_tab:
         "Upload vehicle image",
         type=SUPPORTED_FORMATS,
         accept_multiple_files=False,
-        help=f"Maximum file size: {MAX_UPLOAD_SIZE_MB} MB"
+        help=(
+            f"Maximum file size: "
+            f"{MAX_UPLOAD_SIZE_MB} MB"
+        )
     )
 
     if uploaded_file is None:
 
-        st.session_state.analysis_result = None
-        st.session_state.analysis_key = None
+        clear_results()
 
         st.info(
             "Upload a vehicle image to begin analysis."
@@ -219,8 +258,7 @@ with analysis_tab:
 
         except ValueError as error:
 
-            st.session_state.analysis_result = None
-            st.session_state.analysis_key = None
+            clear_results()
 
             st.error(str(error))
 
@@ -238,33 +276,47 @@ with analysis_tab:
 
             if st.session_state.analysis_key != current_key:
 
-                st.session_state.analysis_result = None
+                clear_results()
 
-            st.image(
-                to_rgb(image),
-                caption="Input vehicle image",
-                width=650
-            )
+            # --------------------------------------
+            # COLLAPSIBLE IMAGE PREVIEW
+            # --------------------------------------
+
+            with st.expander(
+                "Preview uploaded image",
+                expanded=False
+            ):
+
+                st.image(
+                    to_rgb(image),
+                    caption="Input vehicle image",
+                    width=400
+                )
 
             st.caption(
                 f"Processing resolution: "
                 f"{image.shape[1]} × {image.shape[0]}"
             )
 
+            # --------------------------------------
+            # ANALYSIS BUTTON
+            # --------------------------------------
+
             analyze = st.button(
                 "Analyze Image",
                 type="primary",
-                use_container_width=True
+                width="stretch"
             )
 
             if analyze:
 
-                st.session_state.analysis_result = None
+                clear_results()
 
                 try:
 
                     with st.spinner(
-                        "Loading AI models and analyzing image..."
+                        "Loading AI models and "
+                        "analyzing image..."
                     ):
 
                         pipeline = load_pipeline()
@@ -280,11 +332,17 @@ with analysis_tab:
 
                 except Exception as error:
 
+                    clear_results()
+
                     st.error(
                         f"Analysis failed: {error}"
                     )
 
             result = st.session_state.analysis_result
+
+            # --------------------------------------
+            # ANALYSIS RESULTS
+            # --------------------------------------
 
             if result is not None:
 
@@ -314,6 +372,16 @@ with analysis_tab:
                     f"{result['total_time_ms'] / 1000:.2f}s"
                 )
 
+                st.caption(
+                    f"Detection threshold: "
+                    f"{confidence:.2f} | "
+                    f"OCR mode: {ocr_mode}"
+                )
+
+                # ----------------------------------
+                # IMAGE COMPARISON
+                # ----------------------------------
+
                 st.subheader("Detection results")
 
                 left, right = st.columns(2)
@@ -323,7 +391,7 @@ with analysis_tab:
                     st.image(
                         to_rgb(image),
                         caption="Original image",
-                        use_container_width=True
+                        width="stretch"
                     )
 
                 with right:
@@ -331,8 +399,12 @@ with analysis_tab:
                     st.image(
                         to_rgb(result["annotated_image"]),
                         caption="Annotated image",
-                        use_container_width=True
+                        width="stretch"
                     )
+
+                # ----------------------------------
+                # NO DETECTION
+                # ----------------------------------
 
                 if not result["plates"]:
 
@@ -342,9 +414,15 @@ with analysis_tab:
                         "detection confidence threshold."
                     )
 
+                # ----------------------------------
+                # INDIVIDUAL PLATE RESULTS
+                # ----------------------------------
+
                 else:
 
-                    st.subheader("Recognized license plates")
+                    st.subheader(
+                        "License plate recognition results"
+                    )
 
                     for plate in result["plates"]:
 
@@ -358,12 +436,16 @@ with analysis_tab:
                                 [1, 2]
                             )
 
+                            # ----------------------
+                            # CROPPED PLATE
+                            # ----------------------
+
                             with crop_col:
 
                                 st.image(
                                     to_rgb(plate["crop"]),
                                     caption="Cropped license plate",
-                                    use_container_width=True
+                                    width="stretch"
                                 )
 
                                 st.download_button(
@@ -378,8 +460,12 @@ with analysis_tab:
                                     key=(
                                         f"crop_{plate['plate_id']}"
                                     ),
-                                    use_container_width=True
+                                    width="stretch"
                                 )
+
+                            # ----------------------
+                            # OCR DETAILS
+                            # ----------------------
 
                             with details_col:
 
@@ -416,13 +502,13 @@ with analysis_tab:
                                         "could not be recognized."
                                     )
 
-                                detection_score = plate[
-                                    "detection_confidence"
-                                ]
+                                # ------------------
+                                # DETECTION SCORE
+                                # ------------------
 
-                                ocr_score = plate[
-                                    "ocr_confidence"
-                                ]
+                                detection_score = float(
+                                    plate["detection_confidence"]
+                                )
 
                                 st.write(
                                     f"Detection confidence: "
@@ -430,7 +516,18 @@ with analysis_tab:
                                 )
 
                                 st.progress(
-                                    float(detection_score)
+                                    max(
+                                        0.0,
+                                        min(1.0, detection_score)
+                                    )
+                                )
+
+                                # ------------------
+                                # OCR SCORE
+                                # ------------------
+
+                                ocr_score = float(
+                                    plate["ocr_confidence"]
                                 )
 
                                 st.write(
@@ -439,8 +536,15 @@ with analysis_tab:
                                 )
 
                                 st.progress(
-                                    float(ocr_score)
+                                    max(
+                                        0.0,
+                                        min(1.0, ocr_score)
+                                    )
                                 )
+
+                                # ------------------
+                                # FORMAT VALIDATION
+                                # ------------------
 
                                 if plate["format_valid"]:
 
@@ -463,6 +567,10 @@ with analysis_tab:
                                     "verification."
                                 )
 
+                                # ------------------
+                                # PREPROCESSING
+                                # ------------------
+
                                 st.caption(
                                     "Preprocessing: "
                                     + str(
@@ -470,6 +578,82 @@ with analysis_tab:
                                         or "None"
                                     )
                                 )
+
+                                if "ocr_time_ms" in plate:
+
+                                    st.caption(
+                                        f"OCR processing time: "
+                                        f"{plate['ocr_time_ms']:.2f} ms"
+                                    )
+
+                                # ------------------
+                                # ALTERNATIVE OCR
+                                # PREDICTIONS
+                                # ------------------
+
+                                candidates = plate.get(
+                                    "candidates",
+                                    []
+                                )
+
+                                if candidates:
+
+                                    with st.expander(
+                                        "Alternative OCR predictions",
+                                        expanded=False
+                                    ):
+
+                                        st.caption(
+                                            "Predictions generated "
+                                            "using different image "
+                                            "preprocessing methods."
+                                        )
+
+                                        candidate_rows = []
+
+                                        sorted_candidates = sorted(
+                                            candidates,
+                                            key=lambda item: item[
+                                                "ocr_confidence"
+                                            ],
+                                            reverse=True
+                                        )
+
+                                        for candidate in sorted_candidates:
+
+                                            candidate_rows.append({
+                                                "Method": candidate[
+                                                    "method"
+                                                ],
+                                                "Prediction": candidate[
+                                                    "plate_number"
+                                                ],
+                                                "Confidence": (
+                                                    f"{candidate['ocr_confidence']:.2%}"
+                                                ),
+                                                "Format Match": (
+                                                    "Yes"
+                                                    if candidate["format_valid"]
+                                                    else "No"
+                                                )
+                                            })
+
+                                        st.dataframe(
+                                            candidate_rows,
+                                            hide_index=True,
+                                            width="stretch"
+                                        )
+
+                                        st.caption(
+                                            "The highest-confidence "
+                                            "prediction is selected. "
+                                            "Confidence does not "
+                                            "guarantee correctness."
+                                        )
+
+                # ----------------------------------
+                # DOWNLOAD RESULTS
+                # ----------------------------------
 
                 st.divider()
 
@@ -486,7 +670,7 @@ with analysis_tab:
                         ),
                         file_name="platevision_result.png",
                         mime="image/png",
-                        use_container_width=True
+                        width="stretch"
                     )
 
                 with d2:
@@ -497,7 +681,7 @@ with analysis_tab:
                         file_name="platevision_report.csv",
                         mime="text/csv",
                         disabled=not bool(result["plates"]),
-                        use_container_width=True
+                        width="stretch"
                     )
 
                 with d3:
@@ -507,13 +691,13 @@ with analysis_tab:
                         data=export_json(result),
                         file_name="platevision_report.json",
                         mime="application/json",
-                        use_container_width=True
+                        width="stretch"
                     )
 
 
-# --------------------------------------------------
+# ==================================================
 # MODEL PERFORMANCE
-# --------------------------------------------------
+# ==================================================
 
 with performance_tab:
 
@@ -524,9 +708,15 @@ with performance_tab:
         {}
     )
 
-    dataset = metadata.get("dataset", {})
+    dataset = metadata.get(
+        "dataset",
+        {}
+    )
 
-    ocr = metadata.get("ocr_metrics", {})
+    ocr = metadata.get(
+        "ocr_metrics",
+        {}
+    )
 
     pipeline_metrics = metadata.get(
         "pipeline_metrics",
@@ -535,36 +725,60 @@ with performance_tab:
 
     if detection:
 
+        st.caption(
+            "Detection metrics measured on the "
+            "held-out test dataset."
+        )
+
         m1, m2, m3 = st.columns(3)
 
         m1.metric(
             "Precision",
-            f"{detection['precision']:.2%}"
+            format_metric(
+                detection.get("precision"),
+                ".2%"
+            )
         )
 
         m2.metric(
             "Recall",
-            f"{detection['recall']:.2%}"
+            format_metric(
+                detection.get("recall"),
+                ".2%"
+            )
         )
 
         m3.metric(
             "F1 Score",
-            f"{detection['f1_score']:.2%}"
+            format_metric(
+                detection.get("f1_score"),
+                ".2%"
+            )
         )
 
         m4, m5 = st.columns(2)
 
         m4.metric(
             "mAP50",
-            f"{detection['map50']:.2%}"
+            format_metric(
+                detection.get("map50"),
+                ".2%"
+            )
         )
 
         m5.metric(
             "mAP50-95",
-            f"{detection['map50_95']:.2%}"
+            format_metric(
+                detection.get("map50_95"),
+                ".2%"
+            )
         )
 
         st.divider()
+
+        # ------------------------------------------
+        # DATASET DISTRIBUTION
+        # ------------------------------------------
 
         st.subheader("Dataset distribution")
 
@@ -572,33 +786,68 @@ with performance_tab:
 
         t1.metric(
             "Training images",
-            dataset.get("training_images", 0)
+            dataset.get(
+                "training_images",
+                "Not available"
+            )
         )
 
         t2.metric(
             "Validation images",
-            dataset.get("validation_images", 0)
+            dataset.get(
+                "validation_images",
+                "Not available"
+            )
         )
 
         t3.metric(
             "Testing images",
-            dataset.get("testing_images", 0)
+            dataset.get(
+                "testing_images",
+                "Not available"
+            )
+        )
+
+        st.caption(
+            "The dataset is relatively small. "
+            "These results should not be interpreted "
+            "as production-level performance."
         )
 
         st.divider()
+
+        # ------------------------------------------
+        # OCR PERFORMANCE
+        # ------------------------------------------
 
         st.subheader("OCR performance")
 
         o1, o2 = st.columns(2)
 
+        coverage = ocr.get(
+            "recognition_coverage_percent"
+        )
+
+        average_confidence = ocr.get(
+            "average_confidence_percent"
+        )
+
         o1.metric(
             "Recognition coverage",
-            f"{ocr.get('recognition_coverage_percent', 0):.2f}%"
+            (
+                f"{coverage:.2f}%"
+                if coverage is not None
+                else "Not available"
+            )
         )
 
         o2.metric(
             "Average OCR confidence",
-            f"{ocr.get('average_confidence_percent', 0):.2f}%"
+            (
+                f"{average_confidence:.2f}%"
+                if average_confidence is not None
+                else "Not available"
+            )
         )
 
         st.warning(
@@ -615,29 +864,52 @@ with performance_tab:
             "**Character Error Rate:** Not evaluated"
         )
 
+        st.caption(
+            "These OCR metrics were collected using "
+            "the original Colab pipeline. "
+            "The updated OCR preprocessing pipeline "
+            "requires separate evaluation."
+        )
+
         st.divider()
+
+        # ------------------------------------------
+        # BENCHMARK PERFORMANCE
+        # ------------------------------------------
 
         st.subheader("Benchmark performance")
 
+        processing_ms = pipeline_metrics.get(
+            "average_processing_ms"
+        )
+
         st.metric(
             "Colab GPU processing time",
-            f"{pipeline_metrics.get('average_processing_ms', 0):.2f} ms"
+            (
+                f"{processing_ms:.2f} ms"
+                if processing_ms is not None
+                else "Not available"
+            )
         )
 
         st.caption(
-            "This benchmark used the four-variant "
-            "OCR pipeline on Google Colab GPU. "
-            "Local CPU performance will differ."
+            "This benchmark used the original "
+            "four-variant OCR pipeline on "
+            "Google Colab GPU. Local CPU performance "
+            "and updated OCR processing times "
+            "will differ."
         )
 
     else:
 
-        st.info("Model metadata is not available.")
+        st.info(
+            "Model metadata is not available."
+        )
 
 
-# --------------------------------------------------
+# ==================================================
 # ABOUT PROJECT
-# --------------------------------------------------
+# ==================================================
 
 with about_tab:
 
@@ -667,7 +939,35 @@ with about_tab:
     4. Apply image preprocessing.
     5. Recognize text using EasyOCR.
     6. Clean and validate plate patterns.
-    7. Display and export results.
+    7. Compare alternative OCR predictions.
+    8. Display and export results.
+
+    ### OCR preprocessing methods
+
+    - Original image upscaling
+    - Grayscale conversion
+    - Contrast enhancement
+    - Image sharpening
+    - Otsu thresholding
+    - Adaptive thresholding
+
+    ### OCR processing modes
+
+    **Fast Mode**
+
+    Uses one preprocessing variant for faster
+    processing.
+
+    **Balanced Mode**
+
+    Uses two initial preprocessing variants.
+    Additional variants are attempted when
+    OCR confidence is low.
+
+    **Thorough Mode**
+
+    Uses all six preprocessing variants to
+    generate alternative predictions.
 
     ### Dataset
 
@@ -688,22 +988,29 @@ with about_tab:
 
     st.subheader("Known limitations")
 
-    for limitation in metadata.get("limitations", []):
+    default_limitations = [
+        "Small training and testing dataset.",
+        "OCR exact match accuracy has not been evaluated.",
+        "Indian-specific recognition accuracy has not been evaluated.",
+        "Low-resolution and blurry images may fail.",
+        "Indian plate format validation is heuristic.",
+        "Special registration formats are not fully covered.",
+        "Confidence scores do not guarantee correct results.",
+        "CPU processing may take several seconds."
+    ]
+
+    limitations = list(
+        metadata.get("limitations", [])
+    ) + default_limitations
+
+    for limitation in dict.fromkeys(limitations):
 
         st.markdown(f"- {limitation}")
 
-    st.markdown("""
-    - Low-resolution and blurry images may fail.
-    - Indian plate format validation is heuristic.
-    - Special registration formats are not fully covered.
-    - Confidence scores do not guarantee correct results.
-    - CPU processing may take several seconds.
-    """)
 
-
-# --------------------------------------------------
+# ==================================================
 # FOOTER
-# --------------------------------------------------
+# ==================================================
 
 st.markdown(
     """
