@@ -22,7 +22,7 @@ class LicensePlateRecognizer:
             ["en"],
             gpu=False,
             model_storage_directory=str(OCR_MODEL_DIR),
-            download_enabled=False,
+            download_enabled=True,
             verbose=False
         )
 

@@ -1,8 +1,12 @@
-ultralytics
-easyocr
-opencv-python-headless
-streamlit
-numpy
-pandas
-Pillow
-PyYAML
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.16.0+cpu
+torchvision==0.29.2+cpu
+ultralytics==8.4.255
+easyocr==1.7.2
+opencv-python==5.1.0.95
+opencv-python-headless==5.1.0.95
+streamlit==1.69.0
+numpy==2.5.5
+pandas==3.1.2
+Pillow==13.0.0
+PyYAML==6.0.5

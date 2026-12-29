@@ -1,14 +1,3 @@
-
----
-title: PlateVision AI
-emoji: 🚘
-colorFrom: blue
-colorTo: indigo
-sdk: docker
-app_port: 7860
-pinned: false
----
-
 # PlateVision AI
 
 Intelligent License Plate Detection and Recognition System
@@ -38,7 +27,7 @@ alternative OCR predictions, and result exports.
 - PNG, CSV, and JSON exports
 - Interactive model performance dashboard
 - CPU-compatible inference
-- Docker-based deployment configuration
+- Streamlit Community Cloud deployment configuration
 
 ## Technology Stack
 
@@ -53,7 +42,7 @@ alternative OCR predictions, and result exports.
 | User Interface | Streamlit |
 | Model Training | Google Colab |
 | Testing | Pytest |
-| Deployment | Docker, Hugging Face Spaces |
+| Deployment | Streamlit Community Cloud |
 
 ## System Workflow
 
@@ -189,8 +178,7 @@ Activate on Windows:
 .venv\Scripts\Activate.ps1
 ```
 
-Install compatible PyTorch and Torchvision packages,
-then install the application dependencies:
+Install the application dependencies (includes CPU-only PyTorch and Torchvision):
 
 ```bash
 pip install -r requirements.txt
@@ -202,14 +190,22 @@ Ensure that the custom-trained model is available at:
 models/best.pt
 ```
 
-EasyOCR pretrained weights must be available in
-the configured model directory.
+EasyOCR pretrained English weights are downloaded automatically into
+`models/easyocr` on first run if they are not already present.
 
 Run the application:
 
 ```bash
 python -m streamlit run app.py
 ```
+
+## Deployment (Streamlit Community Cloud)
+
+1. Push the repository to GitHub (including `models/best.pt`, `requirements.txt`, `packages.txt`, and `.streamlit/config.toml`).
+2. Sign in to [Streamlit Community Cloud](https://share.streamlit.io/) and choose **Create app**.
+3. Select the repository, branch `master`, main file path `app.py`, and **Python 3.13** in Advanced settings.
+4. Deploy. Streamlit Community Cloud installs Linux system libraries from `packages.txt` and Python dependencies (with CPU-only PyTorch) from `requirements.txt`.
+5. On first analysis after cold start, EasyOCR downloads its English weights into `models/easyocr`.
 
 ## Run Tests
 
